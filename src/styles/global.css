@@ -305,11 +305,11 @@ main.main-content {
   margin-bottom: 0.4rem;
 }
 
-.prose ul > li::marker {
+.prose ul>li::marker {
   color: var(--accent);
 }
 
-.prose ol > li::marker {
+.prose ol>li::marker {
   color: var(--accent);
   font-weight: 600;
 }
@@ -342,7 +342,7 @@ main.main-content {
 }
 
 /* Inline code & kbd */
-:not(pre) > code {
+:not(pre)>code {
   font-family: var(--font-mono);
   font-size: 0.88em;
   background-color: var(--bg-elevated);
@@ -423,7 +423,7 @@ kbd {
   scrollbar-width: thin;
 }
 
-.prose > pre {
+.prose>pre {
   margin: 1.6rem 0;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -565,6 +565,7 @@ kbd {
 }
 
 @media (max-width: 768px) {
+
   .prose .post-figure.variant-full,
   .prose .md-gallery-row {
     width: 100%;
@@ -573,7 +574,7 @@ kbd {
   }
 }
 
-.prose .md-gallery-row + .md-gallery-row {
+.prose .md-gallery-row+.md-gallery-row {
   margin-top: -1rem;
 }
 
@@ -581,12 +582,15 @@ kbd {
   .prose .md-gallery-row.cols-2 {
     grid-template-columns: repeat(2, 1fr);
   }
+
   .prose .md-gallery-row.cols-3 {
     grid-template-columns: repeat(3, 1fr);
   }
+
   .prose .md-gallery-row.cols-4 {
     grid-template-columns: repeat(4, 1fr);
   }
+
   .prose .md-gallery-row.cols-5 {
     grid-template-columns: repeat(5, 1fr);
   }
@@ -691,7 +695,7 @@ dialog::backdrop {
 .terminal-dots span {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: 1px;
   display: inline-block;
   background-color: var(--border-color);
 }
@@ -699,9 +703,11 @@ dialog::backdrop {
 .terminal-dots span:nth-child(1) {
   background-color: #e06c75;
 }
+
 .terminal-dots span:nth-child(2) {
   background-color: var(--accent);
 }
+
 .terminal-dots span:nth-child(3) {
   background-color: var(--term-green);
 }
@@ -717,4 +723,3 @@ dialog::backdrop {
   white-space: nowrap;
   border: 0;
 }
-
