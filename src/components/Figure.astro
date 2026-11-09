@@ -68,7 +68,17 @@ const {
 
   /* Full width breaks out of prose column up to main container width */
   .post-figure.variant-full {
-    width: min(var(--max-width), calc(100vw - 2.5rem));
+    width: min(calc(var(--max-width) - 2.5rem), calc(100vw - 2.5rem));
+    margin-left: 50%;
+    transform: translateX(-50%);
+  }
+
+  @media (max-width: 768px) {
+    .post-figure.variant-full {
+      width: 100%;
+      margin-left: 0;
+      transform: none;
+    }
   }
 
   .lightbox-trigger {
