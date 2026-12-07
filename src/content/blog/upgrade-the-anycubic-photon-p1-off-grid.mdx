@@ -1,0 +1,172 @@
+---
+title: "Upgrade the Anycubic Photon P1 completely off-grid"
+pubDate: 2026-12-07
+category: "diy"
+tags: ["3D Print"]
+poster: "/upgrade-the-anycubic-photon-p1-off-grid/anycubic_p1.jpg"
+---
+I was really rooting for the [Athena 2](https://matt3o.com/concept3d-athena-2-review/), the underdog of SLA 3D printers. Unfortunately Concepts3D just announced they are shutting down. Their [website](https://www.concepts3d.ca/) is still up but Nico (the founder) just dropped a message on discord informing current customers that C3D will be closing its doors permanently. 
+
+The printer works fine, but what I said in my review a year ago still stands: the hardware is good but the software/firmware implementation lacks behind. At the end it's a tinkerer's printer and I'm fine with that, but sometimes you just need to print without worrying if the printer is gonna fail in some way.
+
+## Quick Photon P1 review
+
+So I got an [Anycubic Photon P1](https://www.anycubic.com/en/Photon-P1) at a very reasonable price. The choice was between that, an Uniformation GK3 or one of the HeyGears. About at the same time the [Formlabs Studio 1](https://formlabs.com/it/3d-printers/form-studio-1/) also came out, but having to buy a new vat every time you need to change the release film just... feels... wrong, not to mention expensive. I print a lot and I change the nfep film fairly often, each resin tank --if you want to use third party resins-- is €90 (€60 for their resins). Sorry but the hobby is already expensive as it is.
+
+I'll admit that the Photon P1 is a "disposable" printer. It's rather sturdy but you can tell they cut corners everywhere they could. Also knowing Anycubic the printer won't be supported for very long, so better to get spares right away before a new models comes out in 6-12 months. All that being said, the printer is a workhorse.
+
+Since day one it printed anything I've thrown at it and it never failed me. I thought the force sensor would be just a gimmick but it actually works. It basically checks the pressure during the arm movements and it can speed up the print job if the force is low, especially the last 100-ish layers. I was ready to disable the feature right away but the results are excellent and I can't see any degradation of the print quality.
+
+![first 3d print](/upgrade-the-anycubic-photon-p1-off-grid/middle_age_faun_3D_printed.jpg)
+
+Another interesting feature is the "bumpy" release film. It's basically an uneven screen protector that prevents the release film from sticking to the otherwise smooth display glass. Air can more easily escape during the peel action resulting in lower pressure build up. The result is lower peel forces, higher print speeds and better quality especially in the support areas. As far as I know only the Formlabs printers have this feature. Anycubic implementation is definitely less sophisticated, but it seems to be working. Of course the UV will scatter a little due to the uneven surface, but the quality doesn't seem to suffer much.
+
+<Figure
+    src="/upgrade-the-anycubic-photon-p1-off-grid/bumpy_release_film.jpg"
+    alt="bumpy release film"
+    caption="Bumpy release film"
+    variant="wide"
+    lightbox={false}
+/>
+
+Honestly for the price I can't complain even though I'm perfectly aware that this could be a disposable printer.
+
+## F*ck the Cloud
+
+Okay let's talk about firmware updates; that is probably the reason why you are here in the first place.
+
+The P1 can work in what Anycubic calls "LAN mode". In this mode the printer connects to your local network but not to the internet. If you want to use the Anycubic cloud you need to install an Android/iPhone app, create an Anycubic account, pair your phone with the printer and at that point you can access your printer from anywhere and also have some additional features like... the freaking firmware updates.
+
+**I do not want to connect my printer to the internet.** 
+
+Fortunately Anycubic offers an USB manual update. You can put the firmware on an USB stick and the P1 will automatically detect it and proceed with the update. The problem is that they don't publish the firmwares anymore and apparently if you want the new version you have to open a ticket and ask them to send it to you.
+
+For example they recently released v5.0.7.9 and it's nowhere to be found.
+
+So I did what any self-respecting nerd would do. I've found an earlier version of the firmware, extracted the squashfs partition out of it and analyzed the firmware files. In these days and times, I was just a few click away from AI-reverse-engineering the whole thing.
+
+Guess what? You don't need an Anycubic account at all to check and download new firmwares and you can keep your printers completely off-grid.
+
+I created a python script ([download link](/upgrade-the-anycubic-photon-p1-off-grid/p1_cli.py)) that checks for new firmwares on your PC and downloads them if needed.
+
+The syntax is pretty straightforward. If you have the printer in LAN only mode, you can just pass the ip address:
+
+```
+python3 p1_cli.py --ip xx.xx.xx.xx ota-check
+```
+
+Of course replace `xx.xx.xx.xx` with your printer ip address.
+
+This will connect to your printer and send the request to Anycubic servers from your PC.
+
+If you want to keep your printer completely offline you can just pass the machine id and mac address:
+
+```
+p1_cli.py ota-check \
+  --machine-id xxxxxxxxxxxxxxxxxxxxxxxxxxxx \
+  --mac 50:31:23:xx:xx:xx \
+  --version x.x.x.x
+```
+
+Replace `--machine-id` and `--mac` with your printer's. You can find the machine id and mac address on the printer screen itself, in the settings menu, or you can just make them up. The machine id is a 28 chars hexadecimal string; for the mac address you can use whatever but if you want it to be "real" make sure it starts with `50:31:23`.
+
+`--version` is whatever is your current firmware version. You can also find that on the printer's info screen but you can pass `1.0.0.0` and you will always get the latest version.
+
+The result will be a json file similar to:
+
+```json
+{
+  "server": "global",
+  "method": "http",
+  "source": "http",
+  "machine_id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "machine_mac": "50:31:23:xx:xx:xx",
+  "model_id": 131,
+  "device_unionid": "xxxxxxxxxxxxxxxxxxxxxxxx",
+  "current_version": "5.0.7.9",
+  "update_available": false,
+  "firmware_version": "5.0.7.9",
+  "firmware_name": "P1-ota_system-5.0.7.9-20260305-g13daa1b26.acfimg",
+  "firmware_url": "https://cdn.anycubic-cloud.anycubic.com/attachment/20261202/2128042712342835202tgfesv.acfimg",
+  "firmware_size": 34497206,
+  "firmware_md5": "e922c5b094e3677121336bf90a07ae60",
+  "update_desc": "1.Added UV power adjustment, log export, and pre-print resin mixing. \n2.Optimized smart release at specific speeds and added camera lighting controls during printing. \n3.Added automatic heater shutoff during power loss.\n4. Improved system stability.",
+  "create_date": 1796200004,
+  "gray_support": 1,
+  "release_stage": 0,
+  "http_ota_response": {
+    "url": "https://cloud-universe.anycubic.com/p/p/ota/ota/version/report",
+    "status": 200,
+    "reason": "OK",
+    "body": {
+      "code": 200,
+      "msg": "SUCCESS",
+      "data": {
+        "id": 204,
+        "model_id": 131,
+        "machine_version": "1.0.0.0",
+        "peripheral_version": "",
+        "firmware_name": "P1-ota_system-5.0.7.9-20260305-g13daa1b26.acfimg",
+        "firmware_version": "5.0.7.9",
+        "firmware_url": "https://cdn.anycubic-cloud.anycubic.com/attachment/20261202/2128042712342835202tgfesv.acfimg",
+        "firmware_size": 34497206,
+        "firmware_md5": "e922c5b094e3677121336bf90a07ae60",
+        "parent_id": 0,
+        "force_update": 0,
+        "time_cost": 100,
+        "update_desc": "1.Added UV power adjustment, log export, and pre-print resin mixing. \n2.Optimized smart release at specific speeds and added camera lighting controls during printing. \n3.Added automatic heater shutoff during power loss.\n4. Improved system stability.",
+        "create_date": 1796200004,
+        "min_model_firmware_id": 0,
+        "not_support_function": "",
+        "status": 0,
+        "gray_support": 1,
+        "release_stage": 0
+      }
+    }
+  }
+}
+```
+
+From here you can see if an update is available (`update_available`), the url for download (`firmware_url`) and the name it should have (`firmware_name`, **very important**), together with other info like the update log.
+
+At this point you can download the firmware and rename it to `firmware_name` before putting it on an USB stick, or you can add the `--download` flag to the command and the script will do it for you.
+
+If you are here just to download the firmware, you can get it from [the official anycubic servers](https://cdn.anycubic-cloud.anycubic.com/attachment/20261202/2128042712342835202tgfesv.acfimg) and rename it to `P1-ota_system-5.0.7.9-20260305-g13daa1b26.acfimg`. This is version 5.0.7.9, there is not a direct link to the latest firmware and I don't know if I'll update this post every time a new firmware is released but you can always use the script above to check for the latest versions.
+
+I can't verify, but this probably works for the P1 Max also.
+
+<Button href="/upgrade-the-anycubic-photon-p1-off-grid/p1_cli.py" variant="primary" download>Download the Python script</Button>
+
+The only Python dependency should be the `cryptography` module.
+
+## Bonus: upload printjobs without Photon Workshop
+
+If you keep the P1 in LAN mode, you can upload the print jobs from your PC to the printer using Photon Workshop: Anycubic own mediocre slicer that lacks a Linux port.
+
+If you want to use a different slicer (like the recent open [DragonFruit](https://dragonfruit-slicer.com/)) or post-process your sliced files with [UVTools](https://github.com/sn4k3/UVTools), I'm happy to let you know that my script can upload files too.
+
+The syntax is as easy as:
+
+```
+python3 p1_cli.py --ip xx.xx.xx.xx upload /path/to/your/printjob.pp1
+```
+
+Where `xx.xx.xx.xx` is your printer's ip address and `/path/to/your/printjob.pp1` is the path to your sliced file. The script checks if there's enough room on the printer internal memory and double checks for errors when the upload is completed.
+
+The script has other useful functions and I'll leave to the diligent student to discover them (hint: `python3 p1_cli.py --help`).
+
+## 4-bit Display LUT
+
+While dissecting the firmware I've also found some info about the display. It turns out to be a 4-bit grayscale panel with only 16 levels of gray and this is the convertion table:
+
+```
+4-bit level:  0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15
+8-bit LUT:    0  46  66  86 106 126 141 156 171 186 196 206 216 229 242 255
+Hex:         00  2e  42  56  6a  7e  8d  9c  ab  ba  c4  ce  d8  e5  f2  ff
+```
+
+It's interesting to note that the brightness is not linear and the minimum non-zero value is actually 46 (0x2e). This means that very dark grays are automatically cut off and it might not be necessary to increase the minimum gray level on your slicer. If you still want to increase it, I would not go too high as the display driver already takes care of ramping up.
+
+## Service menu
+
+Just as a side note, you can access a hidden service menu from `settings > about > details` and tapping 10 times on the device name. This is especially useful if you switch to a perforated build plate and you need to recalibrate the plate weight. You are welcome ;)
